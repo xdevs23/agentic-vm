@@ -1,0 +1,4 @@
+{
+  "description": "Submits each report of host memory and of the processor time the VM takes that the guest service writes as a message to claude, and serves tools that read the host status the guest service writes and ask the host to release memory",
+  "modules": ["./register.ts"]
+}

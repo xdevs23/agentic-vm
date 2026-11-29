@@ -1,0 +1,5 @@
+{
+  "name": "agentic-vm",
+  "displayName": "agentic-vm",
+  "description": "Tells the agent about the VM it runs in and how to reach the host."
+}

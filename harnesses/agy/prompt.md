@@ -1,0 +1,2 @@
+- Your ~/.gemini is the host's real directory, shared READ-WRITE: settings, skills, plugins, credentials and the conversations of every project are the host's own, and anything you change there changes it for every session on this machine, so treat it as the user's live configuration and do not rewrite it casually.
+- The `agentic-vm` plugin in ~/.gemini/config/plugins exists only in this VM and is read-only.

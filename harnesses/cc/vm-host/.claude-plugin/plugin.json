@@ -1,0 +1,8 @@
+{
+  "name": "vm-host",
+  "version": "1.1.0",
+  "description": "Tells claude in an agentic VM when the host it runs on is short of memory, and lets it read the host's and the VM's resources and release memory it no longer needs.",
+  "author": {
+    "name": "agentic-vm"
+  }
+}
