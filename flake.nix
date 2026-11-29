@@ -118,8 +118,9 @@
       perSystem = lib.genAttrs systems outputsFor;
     in
     {
-      lib = lib.mapAttrs (_: built: built.lib) perSystem // {
+      lib = {
         agentTools = import ./common/agent-tools.nix;
+        perSystem = lib.mapAttrs (_: built: built.lib) perSystem;
       };
 
       packages = lib.mapAttrs (_: built: built.packages) perSystem;
