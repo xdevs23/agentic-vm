@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 COMMON = Path(__file__).parents[1] / "common"
+TEXT = "# microvm sandbox\n\n- a bullet\n"
 
 
 def run_script(script, *arguments):
@@ -15,6 +16,51 @@ def run_script(script, *arguments):
         ["bash", "-euo", "pipefail", str(COMMON / script), *map(str, arguments)],
         capture_output=True, text=True, env={"PATH": os.environ["PATH"]},
     )
+
+
+class RenderPromptTests(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.dir = Path(scratch.name)
+        self.text = self.dir / "text.md"
+        self.text.write_text(TEXT)
+        self.out = self.dir / "prompt.md"
+
+    def rendered(self, render_nodes, facts=None):
+        render_nodes = self.dir / render_nodes
+        render_nodes.mkdir(exist_ok=True)
+        run_script(
+            "render-prompt.sh", self.text, facts or self.dir / "absent", self.out, render_nodes
+        ).check_returncode()
+        return self.out.read_text()
+
+    def test_a_render_node_adds_one_gpu_bullet_right_after_the_text(self):
+        without_gpu = self.rendered("without")
+        (self.dir / "with").mkdir()
+        (self.dir / "with" / "renderD128").touch()
+        with_gpu = self.rendered("with")
+
+        self.assertTrue(with_gpu.startswith(TEXT))
+        added = with_gpu.removeprefix(TEXT).splitlines(keepends=True)[0]
+        self.assertTrue(added.startswith("- ") and "GPU" in added)
+        self.assertEqual(with_gpu.replace(added, "", 1), without_gpu)
+
+    def test_a_card_without_a_render_node_adds_nothing(self):
+        without_gpu = self.rendered("without")
+        (self.dir / "card").mkdir()
+        (self.dir / "card" / "card0").touch()
+        self.assertEqual(self.rendered("card"), without_gpu)
+
+    def test_the_facts_become_the_vm_section(self):
+        facts = self.dir / "facts"
+        facts.write_text("ISOLATED_VM_ID='4242'\nISOLATED_VM_VSOCK_CID='7'\n")
+        prompt = self.rendered("without", facts)
+        self.assertIn("- VM ID: 4242\n", prompt)
+        self.assertIn("- vsock context id: 7\n", prompt)
+
+    def test_without_facts_no_vm_id_is_given(self):
+        self.assertNotIn("VM ID", self.rendered("without"))
 
 
 class EntrypointTests(unittest.TestCase):

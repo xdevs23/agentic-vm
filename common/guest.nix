@@ -63,7 +63,7 @@ let
       "${lib.getExe chooseEntrypoint} ${harnessCommands} ${config.isolatedVm.loginCommand}";
 
   session = pkgs.writeShellScript "agentic-vm-session" ''
-    ${lib.getExe renderPrompt} ${promptText} ${config.isolatedVm.runtimeDir}/facts ${cfg.promptFile}
+    ${lib.getExe renderPrompt} ${promptText} ${config.isolatedVm.runtimeDir}/facts ${cfg.promptFile} /dev/dri
     exec ${start} "$@"
   '';
 in

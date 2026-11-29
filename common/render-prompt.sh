@@ -2,9 +2,17 @@
 text="$1"
 facts="$2"
 out="$3"
+render_nodes="$4"
+
+shopt -s nullglob
+render_node_files=("$render_nodes"/renderD*)
+shopt -u nullglob
 
 {
   cat "$text"
+  if [ "${#render_node_files[@]}" -gt 0 ]; then
+    printf -- '- The host GPU is passed through to this VM.\n'
+  fi
   printf '\nThis part of the prompt can be re-read in %s. Please read it before issuing host commands, especially voidport ones.\n' "\`$out\`"
   if [ -r "$facts" ]; then
     set -a
