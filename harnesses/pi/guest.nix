@@ -12,14 +12,11 @@ let
   '';
 in
 {
-  isolatedVm.session = {
+  agenticVm.harnesses.pi = {
     name = "pi";
-    program = lib.getExe pkgs.nodejs;
-  };
-
-  agenticVm = {
     command = start;
-    promptSections = [ (builtins.readFile ./prompt.md) ];
+    program = lib.getExe pkgs.nodejs;
+    prompt = builtins.readFile ./prompt.md;
   };
 
   environment.systemPackages = [ pkgs.pi-coding-agent ];

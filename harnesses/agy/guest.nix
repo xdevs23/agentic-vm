@@ -13,16 +13,14 @@ let
   '';
 in
 {
-  nixpkgs.config.allowUnfreePredicate = lib.mkDefault (pkg: lib.getName pkg == "antigravity-cli");
-
-  isolatedVm.session = {
-    name = "agy";
-    program = agy;
-  };
-
   agenticVm = {
-    command = start;
-    promptSections = [ (builtins.readFile ./prompt.md) ];
+    harnesses.agy = {
+      name = "agy";
+      command = start;
+      program = agy;
+      prompt = builtins.readFile ./prompt.md;
+    };
+    unfreePackages = [ "antigravity-cli" ];
   };
 
   environment.systemPackages = [ pkgs.antigravity-cli ];

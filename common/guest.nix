@@ -9,6 +9,31 @@
 let
   cfg = config.agenticVm;
 
+  harness = lib.types.submodule {
+    options = {
+      name = lib.mkOption {
+        type = lib.types.str;
+        description = "Command name of the harness, shown when its session exits.";
+      };
+
+      command = lib.mkOption {
+        type = lib.types.path;
+        description = "Program that starts the harness, with the arguments given to the launcher.";
+      };
+
+      program = lib.mkOption {
+        type = lib.types.path;
+        description = "Executable of the running harness process, which the memory rescue spares.";
+      };
+
+      prompt = lib.mkOption {
+        type = lib.types.str;
+        default = "";
+        description = "Markdown the harness adds to the prompt after the part every agent gets.";
+      };
+    };
+  };
+
   renderPrompt = pkgs.writeShellApplication {
     name = "agentic-vm-render-prompt";
     runtimeInputs = [ pkgs.coreutils ];
@@ -16,27 +41,50 @@ let
   };
 
   promptText = pkgs.writeText "agentic-vm-prompt.md" (
-    lib.concatStrings ([ (builtins.readFile ./prompt.md) ] ++ cfg.promptSections)
+    lib.concatStrings (
+      [ (builtins.readFile ./prompt.md) ] ++ lib.mapAttrsToList (_: entry: entry.prompt) cfg.harnesses
+    )
   );
+
+  harnessCommands = (pkgs.formats.json { }).generate "agentic-vm-harnesses.json" (
+    lib.mapAttrs (_: entry: entry.command) cfg.harnesses
+  );
+
+  chooseEntrypoint = pkgs.writeShellApplication {
+    name = "agentic-vm-entrypoint";
+    runtimeInputs = [ pkgs.jq ];
+    text = builtins.readFile ./entrypoint.sh;
+  };
+
+  start =
+    if cfg.entrypoint != null then
+      cfg.harnesses.${cfg.entrypoint}.command
+    else
+      "${lib.getExe chooseEntrypoint} ${harnessCommands} ${config.isolatedVm.loginCommand}";
 
   session = pkgs.writeShellScript "agentic-vm-session" ''
     ${lib.getExe renderPrompt} ${promptText} ${config.isolatedVm.runtimeDir}/facts ${cfg.promptFile}
-    exec ${cfg.command} "$@"
+    exec ${start} "$@"
   '';
 in
 {
   options.agenticVm = {
-    command = lib.mkOption {
-      type = lib.types.path;
-      default = config.isolatedVm.loginCommand;
-      defaultText = lib.literalExpression "config.isolatedVm.loginCommand";
-      description = "Program that starts the harness, with the arguments given to the launcher.";
+    harnesses = lib.mkOption {
+      type = lib.types.attrsOf harness;
+      default = { };
+      description = "Agent harnesses installed in the guest, by the name --entrypoint takes.";
     };
 
-    promptSections = lib.mkOption {
+    entrypoint = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Harness the session starts. Without one, the session takes it from a leading --entrypoint argument, and starts a login shell when there is none.";
+    };
+
+    unfreePackages = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
-      description = "Markdown the harness adds to the prompt after the part every agent gets.";
+      description = "Names of the unfree packages the harnesses install.";
     };
 
     promptFile = lib.mkOption {
@@ -48,9 +96,25 @@ in
   };
 
   config = {
+    assertions = [
+      {
+        assertion = cfg.entrypoint == null || cfg.harnesses ? ${cfg.entrypoint};
+        message = "agenticVm.entrypoint names no harness in agenticVm.harnesses.";
+      }
+    ];
+
     networking.hostName = "agentic-vm";
 
-    isolatedVm.session.command = session;
+    nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) cfg.unfreePackages;
+
+    isolatedVm.session = {
+      name = lib.mkIf (cfg.entrypoint != null) cfg.harnesses.${cfg.entrypoint}.name;
+      command = session;
+      programs = lib.mkIf (cfg.harnesses != { }) (
+        lib.mapAttrsToList (_: entry: entry.program) cfg.harnesses
+        ++ lib.optional (cfg.entrypoint == null) "${pkgs.bashInteractive}/bin/bash"
+      );
+    };
 
     environment.systemPackages = import ./agent-tools.nix pkgs;
   };

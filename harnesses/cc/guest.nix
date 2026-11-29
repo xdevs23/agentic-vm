@@ -57,16 +57,14 @@ in
   };
 
   config = {
-    nixpkgs.config.allowUnfreePredicate = lib.mkDefault (pkg: lib.getName pkg == "claude-code");
-
-    isolatedVm.session = {
-      name = "claude";
-      program = "${runningExecutable}";
-    };
-
     agenticVm = {
-      command = start;
-      promptSections = [ (builtins.readFile ./prompt.md) ];
+      harnesses.cc = {
+        name = "claude";
+        command = start;
+        program = "${runningExecutable}";
+        prompt = builtins.readFile ./prompt.md;
+      };
+      unfreePackages = [ "claude-code" ];
     };
 
     systemd.services.agentic-vm-cc-setup = {

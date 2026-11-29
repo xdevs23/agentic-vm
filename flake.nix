@@ -33,38 +33,70 @@
             legacyConfigNames = [ "isolated-agent" ];
           };
 
-          harness =
-            {
-              name,
-              guestModules ? [ ],
-              specialArgs ? { },
-              launchExtension ? null,
-            }:
-            toolset.stack {
-              inherit name specialArgs launchExtension;
-              guestModules = [ ./common/guest.nix ] ++ guestModules;
-            };
+          definitions = lib.genAttrs harnessNames (
+            harnessName: import ./harnesses/${harnessName} { inherit pkgs; }
+          );
 
-          harnessFrom =
-            definition:
+          combineLaunchExtensions =
+            extensions:
+            if extensions == [ ] then
+              null
+            else
+              pkgs.writeShellApplication {
+                name = "agentic-vm-launch";
+                text = lib.concatMapStrings (extension: ''
+                  ${lib.getExe extension} "$@"
+                '') extensions;
+              };
+
+          agentVm =
             {
               name,
+              harnesses ? [ ],
+              entrypoint ? null,
               guestModules ? [ ],
               specialArgs ? { },
+              launchExtensions ? [ ],
             }:
-            harness {
+            let
+              chosen = map (harnessName: definitions.${harnessName}) harnesses;
+            in
+            toolset.stack {
               inherit name specialArgs;
-              guestModules = definition.guestModules ++ guestModules;
-              launchExtension = definition.launchExtension or null;
+              guestModules = [
+                ./common/guest.nix
+                { agenticVm.entrypoint = entrypoint; }
+              ]
+              ++ lib.concatMap (definition: definition.guestModules) chosen
+              ++ guestModules;
+              launchExtension = combineLaunchExtensions (
+                lib.catAttrs "launchExtension" chosen ++ launchExtensions
+              );
             };
 
           harnesses = lib.genAttrs harnessNames (
-            harnessName: harnessFrom (import ./harnesses/${harnessName} { inherit pkgs; })
+            harnessName: arguments:
+            agentVm (
+              arguments
+              // {
+                harnesses = [ harnessName ];
+                entrypoint = harnessName;
+              }
+            )
           );
 
-          launchers = lib.mapAttrs (
-            harnessName: build: (build { name = "agentic-vm-${harnessName}"; }).launcher
-          ) harnesses;
+          launchers =
+            lib.mapAttrs (
+              harnessName: build: (build { name = "agentic-vm-${harnessName}"; }).launcher
+            ) harnesses
+            // {
+              custom = (agentVm { name = "agentic-vm-custom"; }).launcher;
+              multi =
+                (agentVm {
+                  name = "agentic-vm-multi";
+                  harnesses = harnessNames;
+                }).launcher;
+            };
 
           tools = removeAttrs toolset.packages [
             "isolated-vm"
@@ -74,7 +106,7 @@
         {
           lib = {
             inherit
-              harness
+              agentVm
               harnesses
               toolset
               tools
