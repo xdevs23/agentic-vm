@@ -9,7 +9,7 @@ let
   agy = lib.getExe pkgs.antigravity-cli;
 
   start = pkgs.writeShellScript "agentic-vm-agy" ''
-    exec ${agy} --dangerously-skip-permissions "$@"
+    exec ${agy} --settings '{"agentMode":""}' --dangerously-skip-permissions "$@"
   '';
 in
 {
