@@ -3,6 +3,7 @@
   config,
   lib,
   pkgs,
+  harnessPkgs ? pkgs,
   ...
 }:
 
@@ -50,8 +51,8 @@ in
   options.agenticVm.cc = {
     package = lib.mkOption {
       type = lib.types.package;
-      default = pkgs.claude-code;
-      defaultText = lib.literalExpression "pkgs.claude-code";
+      default = harnessPkgs.claude-code;
+      defaultText = lib.literalExpression "harnessPkgs.claude-code";
       description = "Claude Code build the harness starts.";
     };
   };

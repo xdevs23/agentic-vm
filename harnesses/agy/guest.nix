@@ -2,11 +2,12 @@
 {
   lib,
   pkgs,
+  harnessPkgs ? pkgs,
   ...
 }:
 
 let
-  agy = lib.getExe pkgs.antigravity-cli;
+  agy = lib.getExe harnessPkgs.antigravity-cli;
 
   start = pkgs.writeShellScript "agentic-vm-agy" ''
     exec ${agy} --settings '{"agentMode":""}' --dangerously-skip-permissions "$@"
@@ -23,5 +24,5 @@ in
     unfreePackages = [ "antigravity-cli" ];
   };
 
-  environment.systemPackages = [ pkgs.antigravity-cli ];
+  environment.systemPackages = [ harnessPkgs.antigravity-cli ];
 }

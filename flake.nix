@@ -28,6 +28,16 @@
         let
           pkgs = import nixpkgs { inherit system; };
 
+          harnessPkgs = import nixpkgs {
+            inherit system;
+            config.allowUnfreePredicate =
+              pkg:
+              builtins.elem (lib.getName pkg) [
+                "antigravity-cli"
+                "claude-code"
+              ];
+          };
+
           toolset = ultra-vm.lib.${system}.toolset {
             configName = "agentic-vm";
             legacyConfigNames = [ "isolated-agent" ];
@@ -62,7 +72,11 @@
               chosen = map (harnessName: definitions.${harnessName}) harnesses;
             in
             toolset.stack {
-              inherit name specialArgs;
+              inherit name;
+              specialArgs = {
+                inherit harnessPkgs;
+              }
+              // specialArgs;
               guestModules = [
                 ./common/guest.nix
                 { agenticVm.entrypoint = entrypoint; }
