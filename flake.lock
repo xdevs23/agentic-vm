@@ -205,11 +205,11 @@
         "voidport": "voidport"
       },
       "locked": {
-        "lastModified": 1796424384,
-        "narHash": "sha256-cz7Lsi7ZgOqi6SEXApGTuO0nXXs3ndiTIZ/You/JO+8=",
+        "lastModified": 1796471647,
+        "narHash": "sha256-QivvfSSroSU5yvV2dvV1uUiDR4OAS3KnAi584RS5oOk=",
         "owner": "xdevs23",
         "repo": "ultra-vm",
-        "rev": "f2ecf13fa7fe8b5289ec38755c41626e7e8a1978",
+        "rev": "5d7e874796ba6a894d74e3d2719efe7dd163a709",
         "type": "github"
       },
       "original": {
@@ -226,16 +226,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1796416103,
-        "narHash": "sha256-iF1B46OLLMk9GwjrjbBMqXU7CJCu1S+QDZJ4HsyfcTA=",
+        "lastModified": 1796467756,
+        "narHash": "sha256-DLGu8Xp/Mz8XrPS75+ZWdNxv/doXy3LOE96MRDqcJnE=",
         "owner": "xdevs23",
         "repo": "voidport",
-        "rev": "5a77d19935558d929822dcb11eb145fafc9ae654",
+        "rev": "c0ce716bc7f7ef16c43d46fbd866043119ac1e3a",
         "type": "github"
       },
       "original": {
         "owner": "xdevs23",
-        "ref": "v2.0.0-beta7",
+        "ref": "v2.0.0-beta8",
         "repo": "voidport",
         "type": "github"
       }
