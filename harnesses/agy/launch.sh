@@ -7,16 +7,27 @@ project_name="${PROJECT#/}"
 project_hash="$(printf '%s' "$PROJECT" | sha256sum)"
 PROJECT_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/agentic-vm/agy/${project_name//\//-}-${project_hash:0:16}"
 
-project_directories=(annotations brain conversations crashes implicit log plugin_data presence)
-project_files=(
-  conversation_summaries.db
-  conversation_summaries.db-shm
-  conversation_summaries.db-wal
-  history.jsonl
-  jetbox_summaries_proto.pb
-)
-mkdir -p "$GEMINI_DIR/config/plugins" "${project_directories[@]/#/$PROJECT_STATE/}"
-touch "${project_files[@]/#/$PROJECT_STATE/}"
+seeded_cache_files=(default_project_id.txt nux_state.json onboarding.json)
+shared_files=(antigravity-oauth-token installation_id jetski_state.pbtxt settings.json)
+for path in "$PROJECT_STATE" "$PROJECT_STATE/cache"; do
+  if [ -L "$path" ]; then
+    echo "agy: refusing to use $path because it is a symbolic link" >&2
+    exit 1
+  fi
+done
+mkdir -p "$GEMINI_DIR/config/plugins" "$STATE_DIR/cache/marketplaces" "$PROJECT_STATE/cache"
+for name in "${seeded_cache_files[@]}"; do
+  target="$PROJECT_STATE/cache/$name"
+  if [ -f "$STATE_DIR/cache/$name" ] && [ ! -L "$target" ] && [ ! -e "$target" ]; then
+    tmp="$(mktemp "$PROJECT_STATE/cache/.seed.XXXXXX")"
+    if ! cp -p "$STATE_DIR/cache/$name" "$tmp"; then
+      rm -f "$tmp"
+      exit 1
+    fi
+    ln "$tmp" "$target" 2>/dev/null || true
+    rm -f "$tmp"
+  fi
+done
 
 emit() {
   local IFS=$'\t'
@@ -25,6 +36,10 @@ emit() {
 
 emit share "$GEMINI_DIR" /root/.gemini rw
 emit rule ro "$GEMINI_DIR/config/plugins/agentic-vm" "@plugin@"
-for name in "${project_directories[@]}" "${project_files[@]}"; do
-  emit rule rw "$STATE_DIR/$name" "$PROJECT_STATE/$name"
+emit rule rw "$STATE_DIR" "$PROJECT_STATE"
+emit rule rw "$STATE_DIR/cache/marketplaces" "$STATE_DIR/cache/marketplaces"
+for name in "${shared_files[@]}"; do
+  if [ -f "$STATE_DIR/$name" ]; then
+    emit rule rw "$STATE_DIR/$name" "$STATE_DIR/$name"
+  fi
 done
