@@ -205,11 +205,11 @@
         "voidport": "voidport"
       },
       "locked": {
-        "lastModified": 1796724394,
-        "narHash": "sha256-BE/5X0IanNyVEldWrU4YplD0Mm5DsbxwWzB2MMOi2NY=",
+        "lastModified": 1796731026,
+        "narHash": "sha256-SivENTbgPkrh/N5Wg9rGz0VVNGAO64kHh9d+nzFZ6Cc=",
         "owner": "xdevs23",
         "repo": "ultra-vm",
-        "rev": "80cd7f8643759e58c441428370cd20200076f692",
+        "rev": "4473a5644a80f1a98620422e3ce0f3e328780c1e",
         "type": "github"
       },
       "original": {
