@@ -9,6 +9,7 @@ from pathlib import Path
 
 COMMON = Path(__file__).parents[1] / "common"
 TEXT = "# microvm sandbox\n\n- a bullet\n"
+EXTRA = "# extra\n\n- an extra bullet\n"
 
 
 def run_script(script, *arguments):
@@ -27,11 +28,12 @@ class RenderPromptTests(unittest.TestCase):
         self.text.write_text(TEXT)
         self.out = self.dir / "prompt.md"
 
-    def rendered(self, render_nodes, facts=None):
+    def rendered(self, render_nodes, facts=None, extra=None):
         render_nodes = self.dir / render_nodes
         render_nodes.mkdir(exist_ok=True)
         run_script(
-            "render-prompt.sh", self.text, facts or self.dir / "absent", self.out, render_nodes
+            "render-prompt.sh", self.text, facts or self.dir / "absent", self.out, render_nodes,
+            *([extra] if extra else []),
         ).check_returncode()
         return self.out.read_text()
 
@@ -51,6 +53,25 @@ class RenderPromptTests(unittest.TestCase):
         (self.dir / "card").mkdir()
         (self.dir / "card" / "card0").touch()
         self.assertEqual(self.rendered("card"), without_gpu)
+
+    def test_extra_text_starts_its_own_block_after_the_gpu_bullet(self):
+        (self.dir / "with").mkdir()
+        (self.dir / "with" / "renderD128").touch()
+        without_extra = self.rendered("with")
+        gpu_bullet = without_extra.removeprefix(TEXT).splitlines(keepends=True)[0]
+        extra = self.dir / "extra.md"
+        extra.write_text(EXTRA)
+
+        listed = TEXT + gpu_bullet
+        self.assertEqual(
+            self.rendered("with", extra=extra),
+            listed + "\n" + EXTRA + without_extra.removeprefix(listed),
+        )
+
+    def test_an_empty_extra_file_adds_nothing(self):
+        extra = self.dir / "extra.md"
+        extra.touch()
+        self.assertEqual(self.rendered("without", extra=extra), self.rendered("without"))
 
     def test_the_facts_become_the_vm_section(self):
         facts = self.dir / "facts"

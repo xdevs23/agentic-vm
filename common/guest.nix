@@ -40,10 +40,20 @@ let
     text = builtins.readFile ./render-prompt.sh;
   };
 
-  promptText = pkgs.writeText "agentic-vm-prompt.md" (
-    lib.concatStrings (
-      [ (builtins.readFile ./prompt.md) ] ++ lib.mapAttrsToList (_: entry: entry.prompt) cfg.harnesses
-    )
+  promptText =
+    let
+      base =
+        if cfg.basePrompt == "" || lib.hasSuffix "\n" cfg.basePrompt then
+          cfg.basePrompt
+        else
+          "${cfg.basePrompt}\n";
+    in
+    pkgs.writeText "agentic-vm-prompt.md" (
+      lib.concatStrings ([ base ] ++ lib.mapAttrsToList (_: entry: entry.prompt) cfg.harnesses)
+    );
+
+  extraPromptText = lib.optionalString (cfg.extraPrompt != "") (
+    pkgs.writeText "agentic-vm-extra-prompt.md" "${lib.removeSuffix "\n" cfg.extraPrompt}\n"
   );
 
   harnessCommands = (pkgs.formats.json { }).generate "agentic-vm-harnesses.json" (
@@ -63,7 +73,7 @@ let
       "${lib.getExe chooseEntrypoint} ${harnessCommands} ${config.isolatedVm.loginCommand}";
 
   session = pkgs.writeShellScript "agentic-vm-session" ''
-    ${lib.getExe renderPrompt} ${promptText} ${config.isolatedVm.runtimeDir}/facts ${cfg.promptFile} /dev/dri
+    ${lib.getExe renderPrompt} ${promptText} ${config.isolatedVm.runtimeDir}/facts ${cfg.promptFile} /dev/dri ${extraPromptText}
     exec ${start} "$@"
   '';
 in
@@ -79,6 +89,18 @@ in
       type = lib.types.nullOr lib.types.str;
       default = null;
       description = "Harness the session starts. Without one, the session takes it from a leading --entrypoint argument, and starts a login shell when there is none.";
+    };
+
+    basePrompt = lib.mkOption {
+      type = lib.types.str;
+      default = builtins.readFile ./prompt.md;
+      description = "Base markdown prompt rendered for every agent before harness prompts.";
+    };
+
+    extraPrompt = lib.mkOption {
+      type = lib.types.lines;
+      default = "";
+      description = "Additional markdown appended to the rendered agent prompt after base and harness prompts.";
     };
 
     unfreePackages = lib.mkOption {
