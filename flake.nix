@@ -67,12 +67,13 @@
               guestModules ? [ ],
               specialArgs ? { },
               launchExtensions ? [ ],
+              defaultDisplayPolicy ? "off",
             }:
             let
               chosen = map (harnessName: definitions.${harnessName}) harnesses;
             in
             toolset.stack {
-              inherit name;
+              inherit name defaultDisplayPolicy;
               specialArgs = {
                 inherit harnessPkgs;
               }
