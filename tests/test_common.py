@@ -12,10 +12,13 @@ TEXT = "# microvm sandbox\n\n- a bullet\n"
 EXTRA = "# extra\n\n- an extra bullet\n"
 
 
-def run_script(script, *arguments):
+def run_script(script, *arguments, env=None):
+    script_env = {"PATH": os.environ["PATH"]}
+    if env is not None:
+        script_env.update(env)
     return subprocess.run(
         ["bash", "-euo", "pipefail", str(COMMON / script), *map(str, arguments)],
-        capture_output=True, text=True, env={"PATH": os.environ["PATH"]},
+        capture_output=True, text=True, env=script_env,
     )
 
 
@@ -28,12 +31,13 @@ class RenderPromptTests(unittest.TestCase):
         self.text.write_text(TEXT)
         self.out = self.dir / "prompt.md"
 
-    def rendered(self, render_nodes, facts=None, extra=None):
+    def rendered(self, render_nodes, facts=None, extra=None, env=None):
         render_nodes = self.dir / render_nodes
         render_nodes.mkdir(exist_ok=True)
         run_script(
             "render-prompt.sh", self.text, facts or self.dir / "absent", self.out, render_nodes,
             *([extra] if extra else []),
+            env=env,
         ).check_returncode()
         return self.out.read_text()
 
@@ -82,6 +86,21 @@ class RenderPromptTests(unittest.TestCase):
 
     def test_without_facts_no_vm_id_is_given(self):
         self.assertNotIn("VM ID", self.rendered("without"))
+
+    def test_project_path_is_printed_when_set_in_environment(self):
+        facts = self.dir / "facts"
+        facts.write_text("ISOLATED_VM_ID='4242'\n")
+        prompt = self.rendered("without", facts, env={"ISOLATED_VM_PROJECT_DIR": "/work/env-demo"})
+        self.assertIn("- Project path: /work/env-demo\n", prompt)
+
+    def test_project_path_is_omitted_when_unset_or_empty(self):
+        facts = self.dir / "facts"
+        facts.write_text("ISOLATED_VM_ID='4242'\n")
+        self.assertNotIn("- Project path:", self.rendered("without", facts))
+        self.assertNotIn(
+            "- Project path:",
+            self.rendered("without", facts, env={"ISOLATED_VM_PROJECT_DIR": ""}),
+        )
 
 
 class EntrypointTests(unittest.TestCase):

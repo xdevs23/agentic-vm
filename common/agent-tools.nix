@@ -1,5 +1,9 @@
 # SPDX-License-Identifier: MIT
-pkgs:
+{
+  pkgs,
+  enableGit ? true,
+  enableNix ? true,
+}:
 [
   pkgs.diffutils
   (pkgs.python3.withPackages (
@@ -43,8 +47,10 @@ pkgs:
   pkgs.socat
   pkgs.gh
   pkgs.awscli2
-  pkgs.nix-prefetch-docker
-  pkgs.git-repo
+]
+++ pkgs.lib.optional enableNix pkgs.nix-prefetch-docker
+++ pkgs.lib.optional enableGit pkgs.git-repo
+++ [
   pkgs.bc
 ]
 ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [

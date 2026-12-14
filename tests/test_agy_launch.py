@@ -186,6 +186,16 @@ class AgyLaunchTests(unittest.TestCase):
             self.assertEqual(sorted(path.name for path in project_cache.iterdir()), ["nux_state.json"])
             self.assertEqual(sorted(path.name for path in host_cache.iterdir()), ["marketplaces", "nux_state.json"])
 
+    def test_root_project_path_creates_valid_state_directory(self):
+        with tempfile.TemporaryDirectory() as home:
+            per_project = project_state(f"{home}/.local/state", "/")
+            emitted = self.emitted("/", {"HOME": home})
+            self.assertEqual(
+                emitted[2],
+                ["rule", "rw", f"{home}/.gemini/antigravity-cli", str(per_project)],
+            )
+            self.assertTrue((per_project / "cache").is_dir())
+
 
 if __name__ == "__main__":
     unittest.main()

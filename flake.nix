@@ -67,27 +67,41 @@
               guestModules ? [ ],
               specialArgs ? { },
               launchExtensions ? [ ],
-              defaultDisplayPolicy ? "off",
-            }:
+              defaultDisplayPolicy ? null,
+              enableGit ? null,
+              mountProject ? null,
+              writableStore ? null,
+            }@args:
             let
               chosen = map (harnessName: definitions.${harnessName}) harnesses;
+              stackOptions = removeAttrs args [
+                "name"
+                "harnesses"
+                "entrypoint"
+                "guestModules"
+                "specialArgs"
+                "launchExtensions"
+              ];
             in
-            toolset.stack {
-              inherit name defaultDisplayPolicy;
-              specialArgs = {
-                inherit harnessPkgs;
+            toolset.stack (
+              stackOptions
+              // {
+                inherit name;
+                specialArgs = {
+                  inherit harnessPkgs;
+                }
+                // specialArgs;
+                guestModules = [
+                  ./common/guest.nix
+                  { agenticVm.entrypoint = entrypoint; }
+                ]
+                ++ lib.concatMap (definition: definition.guestModules) chosen
+                ++ guestModules;
+                launchExtension = combineLaunchExtensions (
+                  lib.catAttrs "launchExtension" chosen ++ launchExtensions
+                );
               }
-              // specialArgs;
-              guestModules = [
-                ./common/guest.nix
-                { agenticVm.entrypoint = entrypoint; }
-              ]
-              ++ lib.concatMap (definition: definition.guestModules) chosen
-              ++ guestModules;
-              launchExtension = combineLaunchExtensions (
-                lib.catAttrs "launchExtension" chosen ++ launchExtensions
-              );
-            };
+            );
 
           harnesses = lib.genAttrs harnessNames (
             harnessName: arguments:
@@ -134,7 +148,7 @@
     in
     {
       lib = {
-        agentTools = import ./common/agent-tools.nix;
+        agentTools = pkgs: import ./common/agent-tools.nix { inherit pkgs; };
         perSystem = lib.mapAttrs (_: built: built.lib) perSystem;
       };
 

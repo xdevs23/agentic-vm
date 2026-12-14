@@ -2,10 +2,12 @@
 PROJECT="$1"
 VM_DIR="$2"
 DATA_DIR="$3"
+GUEST_CWD="${ISOLATED_VM_GUEST_CWD:?}"
 
 CLAUDE_DIR="$HOME/.claude"
 GUEST_CLAUDE_DIR=/root/.claude
 SLUG="$(python3 @slugTool@ "$PROJECT")"
+GUEST_SLUG="$(python3 @slugTool@ "$GUEST_CWD")"
 SESSION_DIR="$CLAUDE_DIR/projects/$SLUG"
 mkdir -p "$SESSION_DIR"
 
@@ -24,7 +26,7 @@ fi
 
 for namespace_path in "${namespace_paths[@]}"; do
   emit rule hidden "$namespace_path/projects/*"
-  emit rule rw "$namespace_path/projects/$SLUG" "$SESSION_DIR"
+  emit rule rw "$namespace_path/projects/$GUEST_SLUG" "$SESSION_DIR"
 done
 if [ -n "${at_host_path-}" ]; then
   emit rule hidden "$at_host_path/CLAUDE.md"

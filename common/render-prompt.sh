@@ -29,7 +29,9 @@ shopt -u nullglob
     printf 'VM; the file server tool and namespace are the ones a mount request goes\n'
     printf 'through.\n\n'
     printf -- '- VM ID: %s\n' "${ISOLATED_VM_ID-}"
-    printf -- '- Project path: %s\n' "${ISOLATED_VM_PROJECT_DIR-}"
+    if [ -n "${ISOLATED_VM_PROJECT_DIR-}" ]; then
+      printf -- '- Project path: %s\n' "${ISOLATED_VM_PROJECT_DIR}"
+    fi
     printf -- '- Host PID: %s\n' "${ISOLATED_VM_HOST_PID-}"
     printf -- '- vsock context id: %s\n' "${ISOLATED_VM_VSOCK_CID-}"
     printf -- '- file server tool: %s\n' "${ISOLATED_VM_FILE_SERVER-}"

@@ -93,7 +93,13 @@ in
 
     basePrompt = lib.mkOption {
       type = lib.types.str;
-      default = builtins.readFile ./prompt.md;
+      default = import ./prompt.nix {
+        inherit lib;
+        mountProject = config.isolatedVm.project.mount;
+        writableStore = config.isolatedVm.writableStore;
+        enableNix = config.nix.enable;
+        enableGit = config.isolatedVm.git.enable;
+      };
       description = "Base markdown prompt rendered for every agent before harness prompts.";
     };
 
@@ -138,6 +144,10 @@ in
       );
     };
 
-    environment.systemPackages = import ./agent-tools.nix pkgs;
+    environment.systemPackages = import ./agent-tools.nix {
+      inherit pkgs;
+      enableGit = config.isolatedVm.git.enable;
+      enableNix = config.nix.enable;
+    };
   };
 }
