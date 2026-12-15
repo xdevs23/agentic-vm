@@ -88,6 +88,7 @@ in
     environment.variables = {
       IS_SANDBOX = "1";
       CLAUDE_CODE_SANDBOXED = "1";
+      CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS = "1";
     };
   };
 }
