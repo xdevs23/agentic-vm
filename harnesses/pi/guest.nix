@@ -9,6 +9,7 @@
 
 let
   start = pkgs.writeShellScript "agentic-vm-pi" ''
+    export GIT_SSH_COMMAND="''${GIT_SSH_COMMAND:-ssh -o BatchMode=yes}"
     exec ${lib.getExe harnessPkgs.pi-coding-agent} --append-system-prompt ${config.agenticVm.promptFile} "$@"
   '';
 in
