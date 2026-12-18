@@ -7,7 +7,21 @@
 }:
 
 let
-  agy = lib.getExe harnessPkgs.antigravity-cli;
+  sources = lib.importJSON ./sources.json;
+
+  antigravityCli =
+    if lib.versionOlder harnessPkgs.antigravity-cli.version sources.version then
+      harnessPkgs.antigravity-cli.overrideAttrs (
+        _: prevAttrs: {
+          passthru = prevAttrs.passthru // {
+            inherit sources;
+          };
+        }
+      )
+    else
+      harnessPkgs.antigravity-cli;
+
+  agy = lib.getExe antigravityCli;
 
   start = pkgs.writeShellScript "agentic-vm-agy" ''
     exec ${agy} --settings '{"agentMode":""}' --dangerously-skip-permissions "$@"
@@ -24,5 +38,5 @@ in
     unfreePackages = [ "antigravity-cli" ];
   };
 
-  environment.systemPackages = [ harnessPkgs.antigravity-cli ];
+  environment.systemPackages = [ antigravityCli ];
 }
