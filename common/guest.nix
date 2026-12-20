@@ -8,6 +8,7 @@
 
 let
   cfg = config.agenticVm;
+  runtimeDir = config.isolatedVm.runtimeDir;
 
   harness = lib.types.submodule {
     options = {
@@ -66,16 +67,25 @@ let
     text = builtins.readFile ./entrypoint.sh;
   };
 
-  start =
+  renderPromptCommand = lib.concatStringsSep " " (
+    [
+      (lib.getExe renderPrompt)
+      "${promptText}"
+      "${runtimeDir}/facts"
+      "${runtimeDir}/env"
+      cfg.promptFile
+      "/dev/dri"
+    ]
+    ++ lib.optional (extraPromptText != "") extraPromptText
+  );
+
+  session =
     if cfg.entrypoint != null then
       cfg.harnesses.${cfg.entrypoint}.command
     else
-      "${lib.getExe chooseEntrypoint} ${harnessCommands} ${config.isolatedVm.loginCommand}";
-
-  session = pkgs.writeShellScript "agentic-vm-session" ''
-    ${lib.getExe renderPrompt} ${promptText} ${config.isolatedVm.runtimeDir}/facts ${cfg.promptFile} /dev/dri ${extraPromptText}
-    exec ${start} "$@"
-  '';
+      pkgs.writeShellScript "agentic-vm-session" ''
+        exec ${lib.getExe chooseEntrypoint} ${harnessCommands} ${config.isolatedVm.loginCommand} "$@"
+      '';
 in
 {
   options.agenticVm = {
@@ -119,7 +129,7 @@ in
       type = lib.types.str;
       default = import ./prompt-file.nix;
       readOnly = true;
-      description = "Where the session writes the prompt with the facts of the VM before it starts the harness.";
+      description = "Where the boot service writes the prompt with the facts of the VM.";
     };
   };
 
@@ -134,6 +144,25 @@ in
     networking.hostName = "agentic-vm";
 
     nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) cfg.unfreePackages;
+
+    systemd.services.agentic-vm-render-prompt = {
+      description = "Render the agentic-vm prompt";
+      wantedBy = [
+        "multi-user.target"
+        "isolated-vm-session.service"
+      ];
+      after = [
+        "isolated-vm-setup.service"
+        "isolated-vm-voidport.service"
+      ];
+      before = [ "isolated-vm-session.service" ];
+      unitConfig.RequiresMountsFor = [ runtimeDir ];
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = renderPromptCommand;
+        RemainAfterExit = true;
+      };
+    };
 
     isolatedVm.session = {
       name = lib.mkIf (cfg.entrypoint != null) cfg.harnesses.${cfg.entrypoint}.name;

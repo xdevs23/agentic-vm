@@ -31,11 +31,16 @@ class RenderPromptTests(unittest.TestCase):
         self.text.write_text(TEXT)
         self.out = self.dir / "prompt.md"
 
-    def rendered(self, render_nodes, facts=None, extra=None, env=None):
+    def rendered(self, render_nodes, facts=None, extra=None, env=None, env_file=None):
         render_nodes = self.dir / render_nodes
         render_nodes.mkdir(exist_ok=True)
         run_script(
-            "render-prompt.sh", self.text, facts or self.dir / "absent", self.out, render_nodes,
+            "render-prompt.sh",
+            self.text,
+            facts or self.dir / "absent-facts",
+            env_file or self.dir / "absent-env",
+            self.out,
+            render_nodes,
             *([extra] if extra else []),
             env=env,
         ).check_returncode()
@@ -83,6 +88,23 @@ class RenderPromptTests(unittest.TestCase):
         prompt = self.rendered("without", facts)
         self.assertIn("- VM ID: 4242\n", prompt)
         self.assertIn("- vsock context id: 7\n", prompt)
+
+    def test_env_file_supplies_project_path_and_namespace(self):
+        facts = self.dir / "facts"
+        facts.write_text("ISOLATED_VM_ID='4242'\nISOLATED_VM_VSOCK_CID='7'\n")
+        env_file = self.dir / "env"
+        env_file.write_text(
+            "ISOLATED_VM_PROJECT_DIR='/work/from-env-file'\n"
+            "ISOLATED_VM_NAMESPACE='vm-4242-ns'\n"
+        )
+        prompt = self.rendered("without", facts, env_file=env_file)
+        self.assertIn("- Project path: /work/from-env-file\n", prompt)
+        self.assertIn("- voidport namespace: vm-4242-ns\n", prompt)
+
+    def test_output_is_world_readable_and_leaves_no_temp_files(self):
+        self.rendered("without")
+        self.assertEqual(self.out.stat().st_mode & 0o777, 0o644)
+        self.assertEqual([p.name for p in self.dir.glob("prompt.md.*")], [])
 
     def test_without_facts_no_vm_id_is_given(self):
         self.assertNotIn("VM ID", self.rendered("without"))

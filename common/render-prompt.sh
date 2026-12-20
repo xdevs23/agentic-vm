@@ -1,13 +1,17 @@
 # SPDX-License-Identifier: MIT
 text="$1"
 facts="$2"
-out="$3"
-render_nodes="$4"
-extra="${5-}"
+env_file="$3"
+out="$4"
+render_nodes="$5"
+extra="${6-}"
 
 shopt -s nullglob
 render_node_files=("$render_nodes"/renderD*)
 shopt -u nullglob
+
+tmp="$(mktemp "${out}.XXXXXX")"
+trap 'rm -f "$tmp"' EXIT
 
 {
   cat "$text"
@@ -21,6 +25,10 @@ shopt -u nullglob
   printf '\nThis part of the prompt can be re-read in %s. Please read it before issuing host commands, especially voidport ones.\n' "\`$out\`"
   if [ -r "$facts" ]; then
     set -a
+    if [ -r "$env_file" ]; then
+      # shellcheck source=/dev/null
+      . "$env_file"
+    fi
     # shellcheck source=/dev/null
     . "$facts"
     set +a
@@ -37,4 +45,7 @@ shopt -u nullglob
     printf -- '- file server tool: %s\n' "${ISOLATED_VM_FILE_SERVER-}"
     printf -- '- voidport namespace: %s\n' "${ISOLATED_VM_NAMESPACE-}"
   fi
-} > "$out"
+} > "$tmp"
+
+chmod 644 "$tmp"
+mv -f "$tmp" "$out"
