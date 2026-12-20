@@ -8,7 +8,8 @@ from pathlib import Path
 
 LAUNCH = Path(__file__).parents[1] / "harnesses" / "agy" / "launch.sh"
 SEEDED_CACHE_FILES = ("default_project_id.txt", "nux_state.json", "onboarding.json")
-SHARED_FILES = ("antigravity-oauth-token", "installation_id", "jetski_state.pbtxt", "settings.json")
+AUTH_FILES = ("antigravity-oauth-token", "antigravity-oauth-token-unified")
+SHARED_FILES = ("installation_id", "jetski_state.pbtxt", "settings.json")
 
 
 def project_state(state_home, project):
@@ -60,12 +61,14 @@ class AgyLaunchTests(unittest.TestCase):
                     ["rule", "rw", str(state), str(per_project)],
                     ["rule", "rw", marketplaces, marketplaces],
                     ["rule", "rw", f"{state}/antigravity-oauth-token", f"{state}/antigravity-oauth-token"],
+                    ["rule", "hidden", f"{state}/antigravity-oauth-token-unified"],
                     ["rule", "rw", f"{state}/settings.json", f"{state}/settings.json"],
                 ],
             )
             self.assertTrue(Path(f"{gemini}/config/plugins").is_dir())
             self.assertTrue(Path(marketplaces).is_dir())
             self.assertTrue((per_project / "cache").is_dir())
+            self.assertFalse((state / "antigravity-oauth-token-unified").exists())
             self.assertFalse((state / "installation_id").exists())
             self.assertFalse((state / "jetski_state.pbtxt").exists())
 
@@ -73,19 +76,66 @@ class AgyLaunchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as home:
             state = Path(home) / ".gemini" / "antigravity-cli"
             state.mkdir(parents=True)
-            for name in SHARED_FILES:
+            for name in AUTH_FILES + SHARED_FILES:
                 (state / name).write_text(name)
             self.assertEqual(
                 self.emitted("/p", {"HOME": home})[4:],
-                [["rule", "rw", f"{state}/{name}", f"{state}/{name}"] for name in SHARED_FILES],
+                [["rule", "rw", f"{state}/{name}", f"{state}/{name}"] for name in AUTH_FILES + SHARED_FILES],
             )
 
-    def test_no_host_file_is_shared_or_created_when_none_exists(self):
+    def test_missing_host_auth_files_are_hidden_and_no_host_file_is_created(self):
         with tempfile.TemporaryDirectory() as home:
             state = Path(home) / ".gemini" / "antigravity-cli"
-            self.assertEqual(len(self.emitted("/p", {"HOME": home})), 4)
-            for name in SHARED_FILES:
+            self.assertEqual(
+                self.emitted("/p", {"HOME": home})[4:],
+                [["rule", "hidden", f"{state}/{name}"] for name in AUTH_FILES],
+            )
+            for name in AUTH_FILES + SHARED_FILES:
                 self.assertFalse((state / name).exists())
+
+    def test_variant_host_auth_tokens_are_shared_and_project_only_tokens_are_hidden(self):
+        with tempfile.TemporaryDirectory() as home:
+            state = Path(home) / ".gemini" / "antigravity-cli"
+            state.mkdir(parents=True)
+            (state / "antigravity-oauth-token-unified").write_text("host unified")
+            (state / "antigravity-oauth-token-work").write_text("host work")
+            (state / "antigravity-oauth-token-ignored-dir").mkdir()
+
+            per_project = project_state(f"{home}/.local/state", "/p")
+            per_project.mkdir(parents=True)
+            (per_project / "antigravity-oauth-token-unified").write_text("stale unified")
+            (per_project / "antigravity-oauth-token-stale").write_text("stale profile")
+            (per_project / "antigravity-oauth-token-dangling").symlink_to(Path(home) / "missing")
+
+            self.assertEqual(
+                self.emitted("/p", {"HOME": home})[4:],
+                [
+                    ["rule", "hidden", f"{state}/antigravity-oauth-token"],
+                    ["rule", "rw", f"{state}/antigravity-oauth-token-unified", f"{state}/antigravity-oauth-token-unified"],
+                    ["rule", "rw", f"{state}/antigravity-oauth-token-work", f"{state}/antigravity-oauth-token-work"],
+                    ["rule", "hidden", f"{state}/antigravity-oauth-token-dangling"],
+                    ["rule", "hidden", f"{state}/antigravity-oauth-token-stale"],
+                ],
+            )
+
+    def test_project_token_names_with_control_or_delimiter_characters_are_not_emitted(self):
+        with tempfile.TemporaryDirectory() as home:
+            state = Path(home) / ".gemini" / "antigravity-cli"
+            per_project = project_state(f"{home}/.local/state", "/p")
+            per_project.mkdir(parents=True)
+            for malicious in (
+                "antigravity-oauth-token-a\nenv\tINJECTED\t1",
+                "antigravity-oauth-token-trailing\n",
+                "antigravity-oauth-token-a\tb",
+                "antigravity-oauth-token-a|b",
+                "antigravity-oauth-token-*",
+            ):
+                (per_project / malicious).write_text("bad")
+
+            self.assertEqual(
+                self.emitted("/p", {"HOME": home})[4:],
+                [["rule", "hidden", f"{state}/{name}"] for name in AUTH_FILES],
+            )
 
     def test_an_empty_xdg_state_home_falls_back_to_the_home_state_directory(self):
         with tempfile.TemporaryDirectory() as home:
