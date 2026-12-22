@@ -11,6 +11,30 @@ let
   cfg = config.agenticVm.cc;
   runtimeDir = config.isolatedVm.runtimeDir;
 
+  claudeCodeManifest = {
+    version = "2.1.355";
+    platforms = {
+      darwin-arm64 = {
+        binary = "claude.zst";
+        checksum = "ab57703c66f6da53767aba34309ba69dea142dcc1a39bd4845878ec6db94b026";
+      };
+      linux-arm64 = {
+        binary = "claude.zst";
+        checksum = "95a32606169178802aeb6196df14ba3b79dab9ce77c7d10e7ca36f8dbe2ee869";
+      };
+      linux-x64 = {
+        binary = "claude.zst";
+        checksum = "e0e4c62c5d9c9ae6b8c66104ab3dedca89d8b702fddd21a219a44e4a57a18426";
+      };
+    };
+  };
+
+  claudeCode =
+    if lib.versionOlder harnessPkgs.claude-code.version claudeCodeManifest.version then
+      harnessPkgs.claude-code.override { manifest = claudeCodeManifest; }
+    else
+      harnessPkgs.claude-code;
+
   vmHostPlugin = pkgs.runCommand "agentic-vm-host-plugin" { } ''
     cp -r ${./vm-host} $out
     chmod -R u+w $out
@@ -51,8 +75,8 @@ in
   options.agenticVm.cc = {
     package = lib.mkOption {
       type = lib.types.package;
-      default = harnessPkgs.claude-code;
-      defaultText = lib.literalExpression "harnessPkgs.claude-code";
+      default = claudeCode;
+      defaultText = lib.literalMD "`harnessPkgs.claude-code` (at least `${claudeCodeManifest.version}`)";
       description = "Claude Code build the harness starts.";
     };
   };
