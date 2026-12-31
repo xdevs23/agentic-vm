@@ -8,7 +8,7 @@ project_hash="$(printf '%s' "$PROJECT" | sha256sum)"
 PROJECT_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/agentic-vm/agy/${project_name//\//-}-${project_hash:0:16}"
 
 seeded_cache_files=(default_project_id.txt nux_state.json onboarding.json)
-auth_files=(antigravity-oauth-token antigravity-oauth-token-unified)
+auth_files=(antigravity-oauth-token antigravity-oauth-token-unified antigravity-oauth-token-unified-session)
 shared_files=(installation_id jetski_state.pbtxt settings.json)
 for path in "$PROJECT_STATE" "$PROJECT_STATE/cache"; do
   if [ -L "$path" ]; then

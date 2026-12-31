@@ -8,7 +8,11 @@ from pathlib import Path
 
 LAUNCH = Path(__file__).parents[1] / "harnesses" / "agy" / "launch.sh"
 SEEDED_CACHE_FILES = ("default_project_id.txt", "nux_state.json", "onboarding.json")
-AUTH_FILES = ("antigravity-oauth-token", "antigravity-oauth-token-unified")
+AUTH_FILES = (
+    "antigravity-oauth-token",
+    "antigravity-oauth-token-unified",
+    "antigravity-oauth-token-unified-session",
+)
 SHARED_FILES = ("installation_id", "jetski_state.pbtxt", "settings.json")
 
 
@@ -62,6 +66,7 @@ class AgyLaunchTests(unittest.TestCase):
                     ["rule", "rw", marketplaces, marketplaces],
                     ["rule", "rw", f"{state}/antigravity-oauth-token", f"{state}/antigravity-oauth-token"],
                     ["rule", "hidden", f"{state}/antigravity-oauth-token-unified"],
+                    ["rule", "hidden", f"{state}/antigravity-oauth-token-unified-session"],
                     ["rule", "rw", f"{state}/settings.json", f"{state}/settings.json"],
                 ],
             )
@@ -69,6 +74,7 @@ class AgyLaunchTests(unittest.TestCase):
             self.assertTrue(Path(marketplaces).is_dir())
             self.assertTrue((per_project / "cache").is_dir())
             self.assertFalse((state / "antigravity-oauth-token-unified").exists())
+            self.assertFalse((state / "antigravity-oauth-token-unified-session").exists())
             self.assertFalse((state / "installation_id").exists())
             self.assertFalse((state / "jetski_state.pbtxt").exists())
 
@@ -112,6 +118,7 @@ class AgyLaunchTests(unittest.TestCase):
                 [
                     ["rule", "hidden", f"{state}/antigravity-oauth-token"],
                     ["rule", "rw", f"{state}/antigravity-oauth-token-unified", f"{state}/antigravity-oauth-token-unified"],
+                    ["rule", "hidden", f"{state}/antigravity-oauth-token-unified-session"],
                     ["rule", "rw", f"{state}/antigravity-oauth-token-work", f"{state}/antigravity-oauth-token-work"],
                     ["rule", "hidden", f"{state}/antigravity-oauth-token-dangling"],
                     ["rule", "hidden", f"{state}/antigravity-oauth-token-stale"],

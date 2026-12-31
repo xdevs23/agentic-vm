@@ -24,6 +24,7 @@ let
   agy = lib.getExe antigravityCli;
 
   start = pkgs.writeShellScript "agentic-vm-agy" ''
+    export AGY_CLI_FORCE_FILE_TOKEN_STORAGE="''${AGY_CLI_FORCE_FILE_TOKEN_STORAGE:-1}"
     exec ${agy} --settings '{"agentMode":""}' --dangerously-skip-permissions "$@"
   '';
 in
@@ -39,4 +40,8 @@ in
   };
 
   environment.systemPackages = [ antigravityCli ];
+
+  environment.variables = {
+    AGY_CLI_FORCE_FILE_TOKEN_STORAGE = "1";
+  };
 }
